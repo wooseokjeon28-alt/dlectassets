@@ -1,0 +1,69 @@
+<!-- 아임웹 코드 위젯 (rem / 카모·회색 전환 / AR / 성능) -->
+<script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+<style>
+  :root{ font-size: clamp(12px, 1.2vw + 8px, 18px); --bg:#0f0f10; --panel:#1b1b1d; --fg:#eaeaea; --muted:#9aa0a6; --radius:.75rem; }
+  #wrap{ background:var(--bg); }
+  #wrap model-viewer{ width:100%; height:60rem; background: radial-gradient(75rem 45rem at 50% 50%, var(--panel) 0%, var(--bg) 60%); --poster-color: transparent; }
+  @media (max-width:40rem){ #wrap model-viewer{ height:48rem; } }
+  #bar{ display:flex; justify-content:space-between; flex-wrap:wrap; gap:.5rem; padding:.75rem 1rem; color:var(--muted); }
+  .btn{ padding:.6rem .9rem; border:.0625rem solid #3a3a3d; border-radius:var(--radius); background:#151517; color:var(--fg); cursor:pointer; }
+  .btn[data-active="true"]{ outline:.125rem solid #5c5cff; }
+</style>
+
+<div id="wrap">
+  <model-viewer id="mv"
+    src="__GLB_URL_CAMO__"
+    camera-controls touch-action="pan-y" exposure="1.1"
+    camera-orbit="0deg 75deg 105%" min-camera-orbit="auto auto 80%"
+    max-camera-orbit="auto auto 140%"
+    shadow-intensity="0.2" autoplay
+    ar ar-modes="scene-viewer webxr quick-look"
+    reveal="auto" loading="eager" interaction-prompt="none">
+    <div slot="progress-bar" style="height:.25rem; background:#2b2b2e">
+      <div id="pb" style="height:100%; width:0%; background:#6c6cff"></div>
+    </div>
+  </model-viewer>
+
+  <div id="bar">
+    <div>
+      <button class="btn" data-variant="camo">카모</button>
+      <button class="btn" data-variant="grey">회색</button>
+    </div>
+    <div>
+      <button class="btn" id="reset">리셋</button>
+      <button class="btn" id="center">센터</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const MODEL_URLS = {
+    camo: "__GLB_URL_CAMO__",
+    grey: "__GLB_URL_GREY__"
+  };
+
+  const mv = document.getElementById('mv');
+  const pb = document.getElementById('pb');
+  mv.addEventListener('progress', (e)=>{
+    if(!e.totalProgress) return;
+    pb.style.width = Math.round(e.totalProgress*100)+'%';
+  });
+
+  function setActive(name){
+    document.querySelectorAll('.btn[data-variant]').forEach(b=>{
+      b.dataset.active = (b.dataset.variant === name) ? 'true' : 'false';
+    });
+  }
+  function changeVariant(name){
+    const url = MODEL_URLS[name];
+    if(!url || url.startsWith('__')){ alert('모델 URL을 설정해주세요: '+name); return; }
+    mv.pause();
+    mv.src = url;
+    queueMicrotask(()=> mv.play());
+    setActive(name);
+  }
+  setActive('camo');
+  document.querySelectorAll('.btn[data-variant]').forEach(b=> b.onclick = ()=> changeVariant(b.dataset.variant));
+  document.getElementById('reset').onclick = ()=> mv.resetTurntableRotation();
+  document.getElementById('center').onclick = ()=> mv.cameraOrbit = '0deg 75deg 105%';
+</script>
